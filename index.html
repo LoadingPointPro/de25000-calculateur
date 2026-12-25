@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"></script>
 <title>Calculateur — Jeu de dés 25 000</title>
 <style>
   :root{
@@ -735,6 +736,24 @@
   .game-player .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
   .game-player .pscore { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
   .game-player .psub { display: block; font-size: 0.7rem; color: var(--muted); font-weight: 400; }
+
+  /* ===== Diffusion en direct ===== */
+  .live-box {
+    flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px;
+    padding: 10px 14px; border: 1px dashed var(--border); border-radius: 12px; background: var(--panel-2);
+  }
+  .live-code { color: var(--muted); font-size: 0.82rem; }
+  .live-code b { color: var(--gold); font-size: 1.35rem; letter-spacing: 0.22em; margin-left: 6px; font-variant-numeric: tabular-nums; }
+  .btn-mini {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 12px; font-size: 0.8rem; cursor: pointer; font-family: inherit;
+  }
+  .btn-mini:hover { border-color: var(--gold); }
+  .live-status { font-size: 0.78rem; color: var(--muted); }
+  .live-status.ok { color: var(--good); }
+  .live-status.bad { color: var(--bad); }
+  .live-hint { flex: 1 1 100%; text-align: center; font-size: 0.74rem; color: var(--muted); }
+  .live-hint a { color: var(--gold); }
 </style>
 </head>
 <body>
@@ -759,6 +778,17 @@
       <input type="checkbox" id="soundOn" checked>
       🔊 Sons (fanfare YUM)
     </label>
+    <div class="live-box">
+      <label>
+        <input type="checkbox" id="liveOn" checked onchange="onLiveToggle(this.checked)">
+        📡 Diffuser en direct
+      </label>
+      <span class="live-code">Code de la partie <b id="liveCode">····</b></span>
+      <button class="btn-mini" type="button" onclick="copyLive('code')">Copier le code</button>
+      <button class="btn-mini" type="button" onclick="copyLive('link')">Copier le lien</button>
+      <span class="live-status" id="liveStatus"></span>
+      <div class="live-hint">Affiche les scores sur <a href="https://dashboard.maxsheehy.com" target="_blank" rel="noopener">dashboard.maxsheehy.com</a> avec ce code. Un nouveau code est créé à chaque nouvelle partie.</div>
+    </div>
   </div>
 
   <div class="totals-bar" id="totalsBar"></div>
@@ -945,6 +975,7 @@
     statusEl.className = 'status';
 
     if (reachedZero) finishGame(t, false);
+    live.pendingEv = { type: 'score', team: state.teams.indexOf(t), pts: pts };
     render();
 
     if (reachedZero) {
@@ -961,6 +992,7 @@
     if (!t || t.history.length === 0) return;
     if (game.finished && game.winnerId !== t.id) return;
     const entry = t.history.pop();
+    live.pendingEv = { type: 'undo', team: state.teams.indexOf(t) };
     t.score = entry.yum ? entry.before : t.score + entry.pts;
     if (t.score > MILESTONE) t.hitMilestone = false;
     if (game.finished && game.winnerId === t.id && t.score !== 0) {
@@ -1032,11 +1064,13 @@
     t.score = 0;
     t.hitMilestone = true;
     finishGame(t, true);
+    live.pendingEv = { type: 'yum', team: state.teams.indexOf(t) };
     render();
     celebrateYum(t);
   }
 
   function onGameNameInput(value) {
+    schedulePublish();
     if (!game.archivedId) return;
     const g = games.find(x => x.id === game.archivedId);
     if (g) {
@@ -1121,6 +1155,7 @@
     renderTotals();
     renderStats();
     checkWinner();
+    schedulePublish();
   }
 
   function renderStats() {
@@ -1334,6 +1369,7 @@
     if (t) {
       t.name = value;
       renderTotals();
+      schedulePublish();
     }
   }
 
@@ -1383,6 +1419,10 @@
     game = newGameState();
     hideYum(true);
     document.getElementById('gameName').value = defaultGameName();
+    const oldCode = live.code;
+    newLiveCode();
+    announceNext(oldCode, live.code);
+    live.pendingEv = { type: 'new' };
     const start = getStart();
     state.teams.forEach(t => {
       t.score = start;
@@ -1662,9 +1702,124 @@
     later(() => hideYum(), 7200);
   }
 
+
+  // ================= Diffusion en direct (dashboard) =================
+  // Diffusion par MQTT (courtiers publics gratuits, sans compte). L'état de la partie est publié "retenu" :
+  // un dashboard qui se connecte reçoit tout de suite le dernier état.
+  const LIVE_BROKERS = window.DE25000_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+  const LIVE_BASE = 'de25000-maxsheehy/';
+  const LIVE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const live = { code: '', seq: 0, timer: null, pendingEv: null, clients: [], heartbeat: null };
+
+  function genCode() {
+    const a = new Uint32Array(4);
+    try { crypto.getRandomValues(a); } catch (e) { for (let i = 0; i < 4; i++) a[i] = Math.floor(Math.random() * 4294967296); }
+    return Array.from(a, n => LIVE_ALPHABET[n % LIVE_ALPHABET.length]).join('');
+  }
+  function newLiveCode() {
+    live.code = genCode();
+    document.getElementById('liveCode').textContent = live.code;
+  }
+  function liveStatus(kind, text) {
+    const el = document.getElementById('liveStatus');
+    el.className = 'live-status ' + (kind || '');
+    el.textContent = text || '';
+  }
+  function buildPayload(ev) {
+    const teams = state.teams.map(t => {
+      const rh = realHistory(t);
+      return {
+        n: (t.name || '').trim() || 'Équipe',
+        s: t.score,
+        r: rh.length,
+        t: rh.reduce((sum, h) => sum + h.pts, 0),
+        b: rh.reduce((m, h) => Math.max(m, h.pts), 0)
+      };
+    });
+    const maxRounds = teams.reduce((m, t) => Math.max(m, t.r), 0);
+    live.seq = Math.max(live.seq + 1, Date.now());
+    return {
+      v: 1,
+      code: live.code,
+      seq: live.seq,
+      name: document.getElementById('gameName').value.trim() || defaultGameName(),
+      start: getStart(),
+      status: game.finished ? (game.viaYum ? 'yum' : 'won') : 'live',
+      winner: game.finished ? state.teams.findIndex(t => t.id === game.winnerId) : -1,
+      round: game.finished ? maxRounds : maxRounds + 1,
+      teams: teams,
+      ev: ev || null
+    };
+  }
+  function schedulePublish(ev) {
+    if (ev) live.pendingEv = ev;
+    clearTimeout(live.timer);
+    live.timer = setTimeout(doPublish, 250);
+  }
+  function connectedCount() { return live.clients.filter(c => c.connected).length; }
+  function refreshLiveStatus() {
+    if (!document.getElementById('liveOn').checked) { liveStatus('', 'diffusion arrêtée'); return; }
+    if (typeof mqtt === 'undefined') { liveStatus('bad', '⚠ service en direct indisponible'); return; }
+    connectedCount() > 0 ? liveStatus('ok', '● en direct') : liveStatus('bad', '⚠ connexion au dashboard…');
+  }
+  function liveStart() {
+    if (typeof mqtt === 'undefined') { refreshLiveStatus(); return; }
+    const id = 'app-' + Math.random().toString(36).slice(2, 10);
+    live.clients = LIVE_BROKERS.map(url => {
+      const c = mqtt.connect(url, { clientId: id, clean: true, reconnectPeriod: 3000, connectTimeout: 10000, keepalive: 30 });
+      c.on('connect', () => { refreshLiveStatus(); publishNow({ type: 'sync' }, [c]); });
+      c.on('close', refreshLiveStatus);
+      c.on('error', () => {});
+      return c;
+    });
+    refreshLiveStatus();
+    // Rappel régulier : même si le courtier oublie le message retenu, le dashboard retrouve la partie
+    live.heartbeat = setInterval(() => publishNow({ type: 'sync' }), 20000);
+  }
+  function publishTo(topicSuffix, obj, retain, clients) {
+    const body = JSON.stringify(obj);
+    (clients || live.clients).forEach(c => {
+      if (c.connected) c.publish(LIVE_BASE + live.code + topicSuffix, body, { qos: 1, retain: retain });
+    });
+  }
+  function publishNow(ev, clients) {
+    if (!document.getElementById('liveOn').checked) return;
+    publishTo('/state', buildPayload(ev), true, clients);
+  }
+  function doPublish() {
+    const ev = live.pendingEv; live.pendingEv = null;
+    publishNow(ev);
+  }
+  // Les dashboards déjà ouverts sur l'ancienne partie suivent automatiquement vers le nouveau code
+  function announceNext(oldCode, newCode) {
+    if (!document.getElementById('liveOn').checked || !oldCode) return;
+    const keep = live.code; live.code = oldCode;
+    live.seq = Math.max(live.seq + 1, Date.now());
+    publishTo('/next', { v: 1, code: oldCode, seq: live.seq, next: newCode }, false);
+    live.code = keep;
+  }
+  function onLiveToggle(on) {
+    if (on) { schedulePublish({ type: 'sync' }); }
+    refreshLiveStatus();
+  }
+  function liveLink() { return 'https://dashboard.maxsheehy.com/#' + live.code; }
+  function copyLive(what) {
+    const text = what === 'link' ? liveLink() : live.code;
+    const done = () => liveStatus('ok', what === 'link' ? 'Lien copié' : 'Code copié');
+    const fallback = () => {
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { liveStatus('bad', 'Copie impossible : ' + text); }
+      ta.remove();
+    };
+    try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+  }
+
   document.getElementById('startScore').addEventListener('change', resetGame);
 
   document.getElementById('gameName').value = defaultGameName();
+  newLiveCode();
+  liveStart();
   render();
   renderGames();
 </script>
