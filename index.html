@@ -364,6 +364,28 @@
     transform: translateX(-50%) translateY(0);
   }
 
+
+  /* ===== Équipe qui peut voler (5 000 points faits) : contour spécial jusqu'à la fin de la partie ===== */
+  @property --steal-ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+  .team.can-steal { box-shadow: 0 0 0 1px rgba(255,205,60,.35), 0 0 26px rgba(178,107,255,.35); border-color: transparent; }
+  .team.can-steal::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 3px; pointer-events: none; z-index: 2;
+    background: conic-gradient(from var(--steal-ang), #ffcd3c, #ff5c9c, #b26bff, #4f8cff, #3ecf8e, #ffcd3c);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    animation: stealSpin 3.2s linear infinite;
+  }
+  @keyframes stealSpin { to { --steal-ang: 360deg; } }
+  .steal-badge {
+    display: inline-flex; align-items: center; gap: 8px; margin: 2px 0 10px; padding: 6px 14px; border-radius: 999px;
+    font-weight: 800; font-size: .82rem; letter-spacing: .05em; text-transform: uppercase; color: #1d1300;
+    background: linear-gradient(110deg, #ffcd3c 20%, #fff2b0 40%, #ffcd3c 60%); background-size: 220% 100%;
+    box-shadow: 0 4px 18px rgba(255,205,60,.45); animation: stealShine 2.4s linear infinite, stealPop .7s cubic-bezier(.3,1.6,.5,1) both;
+  }
+  @keyframes stealShine { to { background-position: -220% 0; } }
+  @keyframes stealPop { from { transform: scale(.3) rotate(-8deg); opacity: 0; } }
+  .milestone-toast { max-width: 92vw; text-align: center; }
+
   .team.milestone-glow {
     box-shadow: 0 0 0 2px var(--gold), 0 0 30px rgba(255, 205, 60, 0.5);
   }
@@ -822,6 +844,9 @@
   const MAX_TEAMS = 6;
   const MIN_TEAMS = 2;
   const MILESTONE = 20000;
+  const STEAL_AT = 5000; // dès 5 000 points faits, l'équipe peut voler
+  const pointsMade = t => t.history.reduce((s, h) => s + (h.yum ? 0 : h.pts), 0);
+  const canSteal = t => !game.finished && pointsMade(t) >= STEAL_AT;
   const GREEN_THRESHOLD = 20000;
   const RED_THRESHOLD = 5000;
 
@@ -965,7 +990,8 @@
       return;
     }
 
-    const crossedMilestone = t.score > MILESTONE && newScore <= MILESTONE && !t.hitMilestone;
+    const madeBefore = pointsMade(t);
+    const crossedMilestone = madeBefore < STEAL_AT && madeBefore + pts >= STEAL_AT && !t.hitMilestone;
     const reachedZero = newScore === 0 && t.score !== 0;
 
     t.score = newScore;
@@ -994,7 +1020,7 @@
     const entry = t.history.pop();
     live.pendingEv = { type: 'undo', team: state.teams.indexOf(t) };
     t.score = entry.yum ? entry.before : t.score + entry.pts;
-    if (t.score > MILESTONE) t.hitMilestone = false;
+    if (pointsMade(t) < STEAL_AT) t.hitMilestone = false;
     if (game.finished && game.winnerId === t.id && t.score !== 0) {
       reopenGame();
       hideYum();
@@ -1082,9 +1108,9 @@
 
   function celebrateMilestone(team) {
     const toast = document.getElementById('milestoneToast');
-    toast.textContent = `⚡ ${team.name} passe sous les 20 000 !`;
+    toast.textContent = `🥷 ${team.name} a fait 5 000 points : elle peut désormais voler !`;
     toast.classList.add('show');
-    setTimeout(() => toast.classList.remove('show'), 2600);
+    setTimeout(() => toast.classList.remove('show'), 4200);
 
     const card = document.getElementById('team-' + team.id);
     if (card) {
@@ -1278,7 +1304,7 @@
     state.teams.forEach((t, index) => {
       const color = colorFor(index);
       const card = document.createElement('div');
-      card.className = 'team';
+      card.className = 'team' + (canSteal(t) ? ' can-steal' : '');
       card.id = 'team-' + t.id;
       card.style.setProperty('--team-color', color);
       const bg = zoneBackground(t.score);
@@ -1315,6 +1341,7 @@
           <input class="team-name" id="name-${t.id}" type="text" value="${escapeAttr(t.name)}" oninput="renameTeam(${t.id}, this.value)">
           ${removeBtn}
         </div>
+        ${canSteal(t) ? '<div class="steal-badge" title="Cette équipe a fait 5 000 points : elle peut voler">🥷 Peut voler !</div>' : ''}
         <div class="score" id="score-${t.id}">${t.score.toLocaleString('fr-CA')}</div>
         <div class="status" id="status-${t.id}"></div>
         <div class="mini-stats">
