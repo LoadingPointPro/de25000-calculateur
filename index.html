@@ -700,6 +700,53 @@
     100% { transform: translate(var(--sway), 118vh) rotate(var(--rot)); opacity: 1; }
   }
 
+
+  /* ===== Hall of Fame des YUM ===== */
+  .hof-section { background: var(--panel); border: 1px solid rgba(255,205,60,.35); border-radius: var(--radius); padding: 22px; margin-top: 34px;
+    background-image: radial-gradient(ellipse at 50% -20%, rgba(255,205,60,.12), transparent 60%); }
+  .hof-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hof-section .btn-clear { color: var(--muted); }
+  .hof-section .btn-clear:hover { color: var(--gold); border-color: var(--gold); }
+  .hof-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+  .hof-card { position: relative; text-align: center; padding: 18px 12px 14px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--border); overflow: hidden; }
+  .hof-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, #ff5c9c, #ffcd3c, #3ecf8e, #4f8cff, #b26bff); }
+  .hof-rank { position: absolute; top: 12px; left: 10px; font-size: .7rem; font-weight: 800; color: #1a1200; background: var(--gold); padding: 2px 8px; border-radius: 999px; }
+  .hof-del { position: absolute; top: 8px; right: 8px; background: none; border: none; color: var(--muted); cursor: pointer; opacity: .5; font-size: .9rem; padding: 2px 6px; }
+  .hof-del:hover { opacity: 1; color: var(--bad); }
+  .hof-photo { position: relative; width: 108px; height: 108px; margin: 6px auto 10px; border-radius: 50%; padding: 4px; cursor: pointer;
+    background: conic-gradient(from 0deg, #ff5c9c, #ffcd3c, #3ecf8e, #4f8cff, #b26bff, #ff5c9c); box-shadow: 0 0 22px rgba(255,205,60,.35); }
+  .hof-photo .in { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: #12151c; display: grid; place-items: center; font-size: 2.6rem; }
+  .hof-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hof-photo .cam { position: absolute; right: -2px; bottom: -2px; width: 30px; height: 30px; border-radius: 50%; background: var(--gold); color: #1a1200; display: grid; place-items: center; font-size: .9rem; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  .hof-photo:hover .cam { transform: scale(1.12); }
+  .hof-name { width: 100%; text-align: center; background: transparent; border: none; border-bottom: 1px dashed transparent; border-radius: 0; color: var(--text); font-size: 1.05rem; font-weight: 800; padding: 3px 2px; }
+  .hof-name:hover, .hof-name:focus { border-bottom-color: var(--border); outline: none; }
+  .hof-date { width: auto; margin: 4px auto 0; background: transparent; border: none; color: var(--gold); font-size: .78rem; font-weight: 600; text-align: center; color-scheme: dark; padding: 2px; }
+  .hof-meta { font-size: .72rem; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+  .hof-card.fresh { animation: hofPop .9s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes hofPop { 0% { transform: scale(.7); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  .hof-note { font-size: .74rem; color: var(--muted); margin-top: 14px; }
+
+  /* Fenêtre « nom + photo » après un YUM */
+  .yum-modal { position: fixed; inset: 0; z-index: 3000; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(6,8,14,.78); backdrop-filter: blur(4px); }
+  .yum-modal.show { display: flex; animation: fadeInM .3s ease both; }
+  @keyframes fadeInM { from { opacity: 0; } }
+  .yum-modal-card { width: min(440px, 100%); max-height: 94vh; overflow: auto; text-align: center; padding: 26px 22px 22px; border-radius: 18px; background: var(--panel); border: 1px solid rgba(255,205,60,.5);
+    box-shadow: 0 0 0 3px rgba(255,205,60,.12), 0 20px 60px rgba(0,0,0,.6), 0 0 50px rgba(255,205,60,.18); animation: modalIn .5s cubic-bezier(.2,1.3,.4,1) both; }
+  @keyframes modalIn { from { transform: translateY(24px) scale(.94); opacity: 0; } }
+  .yum-modal-card h3 { margin: 0 0 4px; font-size: 1.35rem; }
+  .yum-modal-card h3 .g { background: linear-gradient(90deg, #ff5c9c, #ffcd3c, #3ecf8e, #4f8cff, #b26bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .yum-modal-card p { margin: 0 0 14px; font-size: .86rem; color: var(--muted); }
+  .yum-modal .hof-photo { width: 150px; height: 150px; margin: 10px auto 14px; }
+  .yum-modal .hof-photo .in { font-size: 3.6rem; }
+  .yum-modal input[type=text] { width: 100%; text-align: center; font-size: 1.15rem; font-weight: 700; padding: 10px; margin-bottom: 12px; }
+  .yum-modal .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .yum-modal .btn-alt { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); padding: 9px 14px; font-size: .86rem; }
+  .yum-modal .btn-alt:hover { border-color: var(--gold); color: var(--gold); }
+  .yum-modal .btn-go { background: linear-gradient(90deg, #ffcd3c, #ff9a3c); color: #1a1200; font-weight: 800; padding: 11px 20px; border: none; }
+  .yum-modal .btn-later { background: transparent; border: none; color: var(--muted); padding: 11px 14px; font-size: .86rem; }
+  .yum-modal .err { color: var(--bad); font-size: .8rem; min-height: 1.1em; margin-bottom: 8px; }
+
   /* ===== Historique des parties ===== */
   .games-section {
     background: var(--panel);
@@ -826,7 +873,32 @@
   </div>
 
   <div class="games-section" id="gamesSection"></div>
+
+  <div class="hof-section" id="hofSection"></div>
 </div>
+
+<div class="yum-modal" id="yumModal" role="dialog" aria-modal="true" aria-labelledby="yumModalTitle">
+  <div class="yum-modal-card">
+    <h3 id="yumModalTitle"><span class="e">🎲</span> <span class="g">YUM ! Au Hall of Fame</span></h3>
+    <p>Qui a fait ce YUM ? Ajoute son nom et sa photo.</p>
+    <div class="hof-photo" id="yumPhotoPrev" onclick="document.getElementById('yumFile').click()" title="Choisir une photo"><div class="in" id="yumPhotoIn">🎲</div><span class="cam">📷</span></div>
+    <input type="text" id="yumNameInput" maxlength="40" placeholder="Nom de la personne" autocomplete="off">
+    <div class="row">
+      <button class="btn btn-alt" type="button" onclick="document.getElementById('yumFile').click()">📁 Importer une photo</button>
+      <button class="btn btn-alt" type="button" onclick="document.getElementById('yumCam').click()">📷 Prendre une photo</button>
+    </div>
+    <div class="err" id="yumModalErr"></div>
+    <div class="row" style="margin-bottom:0">
+      <button class="btn btn-go" type="button" onclick="saveYumModal()">🏅 Ajouter au Hall of Fame</button>
+      <button class="btn btn-later" type="button" onclick="closeYumModal()">Plus tard</button>
+    </div>
+    <button class="btn btn-later" type="button" style="margin-top:10px;font-size:.76rem" onclick="cancelYumFromModal()">↺ C’était une erreur : annuler ce YUM</button>
+    <input type="file" id="yumFile" accept="image/*" hidden onchange="yumModalPhoto(this)">
+    <input type="file" id="yumCam" accept="image/*" capture="user" hidden onchange="yumModalPhoto(this)">
+  </div>
+</div>
+<input type="file" id="hofFile" accept="image/*" hidden>
+<input type="file" id="hofImport" accept="application/json,.json" hidden onchange="importHof(this)">
 
 <div class="milestone-toast" id="milestoneToast"></div>
 <div class="victory-banner" id="victoryBanner"></div>
@@ -1071,6 +1143,7 @@
   }
 
   function reopenGame() {
+    removeYumForGame(game.archivedId);
     if (game.archivedId) {
       games = games.filter(g => g.id !== game.archivedId);
       saveGames();
@@ -1090,6 +1163,7 @@
     t.score = 0;
     t.hitMilestone = true;
     finishGame(t, true);
+    pendingYumId = addYum(t);
     live.pendingEv = { type: 'yum', team: state.teams.indexOf(t) };
     render();
     celebrateYum(t);
@@ -1444,11 +1518,13 @@
       archiveGame('abandoned', null);
     }
     game = newGameState();
+    closeYumModal();
     hideYum(true);
     document.getElementById('gameName').value = defaultGameName();
     const oldCode = live.code;
     newLiveCode();
     announceNext(oldCode, live.code);
+    publishHof();
     live.pendingEv = { type: 'new' };
     const start = getStart();
     state.teams.forEach(t => {
@@ -1682,6 +1758,7 @@
     }
     o.classList.add('hide');
     setTimeout(() => o.classList.remove('show', 'hide'), 700);
+    if (pendingYumId) setTimeout(openYumModal, 800);
   }
 
   function celebrateYum(team) {
@@ -1729,6 +1806,203 @@
     later(() => hideYum(), 7200);
   }
 
+
+
+  // ================= Hall of Fame des YUM =================
+  const HOF_KEY = 'de25000.yumhall';
+  function loadHof() {
+    try { const a = JSON.parse(localStorage.getItem(HOF_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  let hof = loadHof();
+  let hofFresh = null, pendingYumId = null, yumDraftPhoto = null;
+  function saveHof() {
+    try { localStorage.setItem(HOF_KEY, JSON.stringify(hof)); return true; }
+    catch (e) { showMilestone('⚠ Stockage plein : supprime d’anciennes photos ou exporte une sauvegarde.'); return false; }
+  }
+  function showMilestone(text) {
+    const t = document.getElementById('milestoneToast');
+    t.textContent = text; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 4200);
+  }
+  function hofDateStr(ts) { return new Date(ts).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }); }
+  function hofInputDate(ts) {
+    const d = new Date(ts), p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function newHofId() { return 'y' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  // Réduit une photo : carré centré, 320 px (fiche) + 96 px (miniature pour le dashboard)
+  function processPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const s = Math.min(img.naturalWidth, img.naturalHeight);
+          const sx = (img.naturalWidth - s) / 2, sy = (img.naturalHeight - s) / 2;
+          const make = (px, q) => {
+            const c = document.createElement('canvas'); c.width = c.height = px;
+            c.getContext('2d').drawImage(img, sx, sy, s, s, 0, 0, px, px);
+            return c.toDataURL('image/jpeg', q);
+          };
+          resolve({ photo: make(Math.min(320, s), 0.82), thumb: make(Math.min(96, s), 0.7) });
+        } catch (e) { reject(e); }
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image illisible')); };
+      img.src = url;
+    });
+  }
+
+  function addYum(team) {
+    const g = games.find(x => x.id === game.archivedId);
+    const e = {
+      id: newHofId(), name: (team.name || '').trim() || 'Équipe', ts: Date.now(),
+      team: (team.name || '').trim() || 'Équipe', gameName: g ? g.name : (document.getElementById('gameName').value || ''),
+      gameId: game.archivedId || null, photo: '', thumb: ''
+    };
+    hof.unshift(e); saveHof(); hofFresh = e.id; renderHof(); publishHof();
+    return e.id;
+  }
+  function removeYumForGame(gameId) {
+    if (!gameId) return;
+    const n = hof.length;
+    hof = hof.filter(e => e.gameId !== gameId);
+    if (hof.length !== n) { saveHof(); renderHof(); publishHof(); }
+    if (pendingYumId && !hof.some(e => e.id === pendingYumId)) closeYumModal();
+  }
+
+  function renderHof() {
+    const sec = document.getElementById('hofSection');
+    const tools = `
+      <div class="hof-tools">
+        <button class="btn btn-clear" onclick="addHofManual()" title="Ajouter un ancien YUM">＋ Ajouter</button>
+        <button class="btn btn-clear" onclick="exportHof()" ${hof.length ? '' : 'disabled'} title="Télécharger une sauvegarde (.json)">⬇ Sauvegarde</button>
+        <button class="btn btn-clear" onclick="document.getElementById('hofImport').click()" title="Restaurer une sauvegarde">⬆ Restaurer</button>
+      </div>`;
+    let body;
+    if (!hof.length) {
+      body = '<div class="stats-empty">Aucun YUM pour l’instant. Dès qu’une équipe fait un YUM, son nom, sa photo et la date apparaîtront ici pour toujours. 🎲</div>';
+    } else {
+      body = '<div class="hof-list">' + hof.map((e, i) => `
+        <div class="hof-card ${e.id === hofFresh ? 'fresh' : ''}">
+          <span class="hof-rank">YUM n° ${hof.length - i}</span>
+          <button class="hof-del" title="Retirer du Hall of Fame" onclick="deleteHof('${e.id}')">✕</button>
+          <div class="hof-photo" onclick="pickHofPhoto('${e.id}')" title="Changer la photo"><div class="in">${e.photo ? `<img src="${e.photo}" alt="">` : '🎲'}</div><span class="cam">📷</span></div>
+          <input class="hof-name" type="text" maxlength="40" value="${escapeAttr(e.name)}" oninput="renameHof('${e.id}', this.value)" aria-label="Nom">
+          <input class="hof-date" type="date" value="${hofInputDate(e.ts)}" onchange="redateHof('${e.id}', this.value)" aria-label="Date du YUM">
+          <div class="hof-meta">${e.gameName ? escapeAttr(e.gameName) : ''}</div>
+        </div>`).join('') + '</div>';
+    }
+    sec.innerHTML = `
+      <div class="games-head">
+        <h3 class="stats-title">🏅 Hall of Fame des YUM${hof.length ? ' (' + hof.length + ')' : ''}</h3>
+        ${tools}
+      </div>
+      ${body}
+      <div class="hof-note">Sauvegardé dans ce navigateur (photos réduites). Utilise « Sauvegarde » pour en garder une copie.</div>`;
+    hofFresh = null;
+  }
+  function renameHof(id, v) {
+    const e = hof.find(x => x.id === id); if (!e) return;
+    e.name = v; saveHof(); schedulePublishHof();
+  }
+  function redateHof(id, v) {
+    const e = hof.find(x => x.id === id); if (!e || !v) return;
+    const [y, m, d] = v.split('-').map(Number);
+    const old = new Date(e.ts);
+    e.ts = new Date(y, m - 1, d, old.getHours(), old.getMinutes()).getTime();
+    saveHof(); schedulePublishHof();
+  }
+  function deleteHof(id) {
+    const e = hof.find(x => x.id === id); if (!e) return;
+    if (!confirm('Retirer « ' + (e.name || 'ce YUM') + ' » du Hall of Fame ?')) return;
+    hof = hof.filter(x => x.id !== id); saveHof(); renderHof(); publishHof();
+  }
+  function addHofManual() {
+    const e = { id: newHofId(), name: 'Nouveau', ts: Date.now(), team: '', gameName: '', gameId: null, photo: '', thumb: '' };
+    hof.unshift(e); saveHof(); hofFresh = e.id; renderHof(); publishHof();
+  }
+  function pickHofPhoto(id) {
+    const f = document.getElementById('hofFile');
+    f.value = '';
+    f.onchange = async () => {
+      if (!f.files[0]) return;
+      try {
+        const p = await processPhoto(f.files[0]);
+        const e = hof.find(x => x.id === id); if (!e) return;
+        e.photo = p.photo; e.thumb = p.thumb;
+        if (saveHof()) { renderHof(); publishHof(); }
+      } catch (err) { showMilestone('⚠ Photo illisible, essaie une autre image.'); }
+    };
+    f.click();
+  }
+  function exportHof() {
+    const blob = new Blob([JSON.stringify({ app: '25000-yum-hall', v: 1, list: hof }, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'hall-of-fame-yum-' + hofInputDate(Date.now()) + '.json';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  function importHof(input) {
+    const f = input.files[0]; input.value = '';
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const d = JSON.parse(r.result); const list = Array.isArray(d) ? d : d.list;
+        if (!Array.isArray(list)) throw new Error('format');
+        const have = new Set(hof.map(e => e.id)); let added = 0;
+        list.forEach(e => {
+          if (!e || !e.id || have.has(e.id)) return;
+          hof.push({ id: String(e.id), name: String(e.name || ''), ts: Number(e.ts) || Date.now(), team: String(e.team || ''), gameName: String(e.gameName || ''), gameId: null, photo: String(e.photo || ''), thumb: String(e.thumb || '') });
+          added++;
+        });
+        hof.sort((a, b) => b.ts - a.ts);
+        if (saveHof()) { renderHof(); publishHof(); showMilestone(added + ' YUM restauré' + (added > 1 ? 's' : '') + ' ✔'); }
+      } catch (err) { showMilestone('⚠ Fichier de sauvegarde invalide.'); }
+    };
+    r.readAsText(f);
+  }
+
+  // --- fenêtre après la célébration ---
+  function openYumModal() {
+    const e = hof.find(x => x.id === pendingYumId); if (!e) return;
+    yumDraftPhoto = null;
+    document.getElementById('yumNameInput').value = e.name;
+    document.getElementById('yumPhotoIn').innerHTML = e.photo ? `<img src="${e.photo}" alt="">` : '🎲';
+    document.getElementById('yumModalErr').textContent = '';
+    document.getElementById('yumModal').classList.add('show');
+    setTimeout(() => { const i = document.getElementById('yumNameInput'); i.focus(); i.select(); }, 350);
+  }
+  function cancelYumFromModal() {
+    const id = game.winnerId;
+    closeYumModal();
+    if (id != null) undoLast(id);
+  }
+  function closeYumModal() {
+    document.getElementById('yumModal').classList.remove('show');
+    pendingYumId = null; yumDraftPhoto = null;
+  }
+  async function yumModalPhoto(input) {
+    const f = input.files[0]; input.value = '';
+    if (!f) return;
+    try {
+      yumDraftPhoto = await processPhoto(f);
+      document.getElementById('yumPhotoIn').innerHTML = `<img src="${yumDraftPhoto.photo}" alt="">`;
+      document.getElementById('yumModalErr').textContent = '';
+    } catch (e) { document.getElementById('yumModalErr').textContent = 'Photo illisible, essaie une autre image.'; }
+  }
+  function saveYumModal() {
+    const e = hof.find(x => x.id === pendingYumId);
+    if (e) {
+      e.name = document.getElementById('yumNameInput').value.trim() || e.team || 'Équipe';
+      if (yumDraftPhoto) { e.photo = yumDraftPhoto.photo; e.thumb = yumDraftPhoto.thumb; }
+      saveHof(); hofFresh = e.id; renderHof(); publishHof();
+    }
+    closeYumModal();
+  }
+  document.getElementById('yumNameInput').addEventListener('keydown', ev => { if (ev.key === 'Enter') saveYumModal(); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && document.getElementById('yumModal').classList.contains('show')) closeYumModal(); });
 
   // ================= Diffusion en direct (dashboard) =================
   // Diffusion par MQTT (courtiers publics gratuits, sans compte). L'état de la partie est publié "retenu" :
@@ -1794,14 +2068,15 @@
     const id = 'app-' + Math.random().toString(36).slice(2, 10);
     live.clients = LIVE_BROKERS.map(url => {
       const c = mqtt.connect(url, { clientId: id, clean: true, reconnectPeriod: 3000, connectTimeout: 10000, keepalive: 30 });
-      c.on('connect', () => { refreshLiveStatus(); publishNow({ type: 'sync' }, [c]); });
+      c.on('connect', () => { refreshLiveStatus(); publishNow({ type: 'sync' }, [c]); publishHof([c]); });
       c.on('close', refreshLiveStatus);
       c.on('error', () => {});
       return c;
     });
     refreshLiveStatus();
     // Rappel régulier : même si le courtier oublie le message retenu, le dashboard retrouve la partie
-    live.heartbeat = setInterval(() => publishNow({ type: 'sync' }), 20000);
+    let beat = 0;
+    live.heartbeat = setInterval(() => { publishNow({ type: 'sync' }); if (++beat % 3 === 0) publishHof(); }, 20000);
   }
   function publishTo(topicSuffix, obj, retain, clients) {
     const body = JSON.stringify(obj);
@@ -1809,6 +2084,20 @@
       if (c.connected) c.publish(LIVE_BASE + live.code + topicSuffix, body, { qos: 1, retain: retain });
     });
   }
+  // Hall of Fame : liste retenue sur /hof (miniatures seulement, allégée si trop lourde)
+  function hofPayload() {
+    let list = hof.slice(0, 60).map(e => ({ i: e.id, n: e.name, d: e.ts, t: e.thumb || '' }));
+    const size = () => JSON.stringify(list).length;
+    for (let k = list.length - 1; k >= 0 && size() > 380000; k--) list[k].t = '';
+    return { v: 1, seq: Math.max(Date.now(), (live.hofSeq || 0) + 1), total: hof.length, list };
+  }
+  function publishHof(clients) {
+    if (!document.getElementById('liveOn').checked) return;
+    const p = hofPayload(); live.hofSeq = p.seq;
+    publishTo('/hof', p, true, clients);
+  }
+  let hofTimer = null;
+  function schedulePublishHof() { clearTimeout(hofTimer); hofTimer = setTimeout(() => publishHof(), 700); }
   function publishNow(ev, clients) {
     if (!document.getElementById('liveOn').checked) return;
     publishTo('/state', buildPayload(ev), true, clients);
@@ -1826,7 +2115,7 @@
     live.code = keep;
   }
   function onLiveToggle(on) {
-    if (on) { schedulePublish({ type: 'sync' }); }
+    if (on) { schedulePublish({ type: 'sync' }); schedulePublishHof(); }
     refreshLiveStatus();
   }
   function liveLink() { return 'https://dashboard.maxsheehy.com/#' + live.code; }
@@ -1849,6 +2138,7 @@
   liveStart();
   render();
   renderGames();
+  renderHof();
 </script>
 </body>
 </html>
