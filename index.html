@@ -585,6 +585,23 @@
     box-shadow: 0 4px 18px rgba(255, 92, 156, 0.25);
   }
   .btn-yum:hover { filter: brightness(1.12); }
+  .yum-bottom { margin: 34px 0 6px; text-align: center; }
+  .yum-bottom .btn-yum { width: min(560px, 100%); margin: 0; padding: 18px 20px; font-size: 1.35rem; border-radius: 16px; }
+  .yum-bottom small { display: block; margin-top: 8px; font-size: .78rem; color: var(--muted); }
+  .yum-pick { position: fixed; inset: 0; z-index: 3000; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(6,8,14,.78); backdrop-filter: blur(4px); }
+  .yum-pick.show { display: flex; animation: fadeInM .25s ease both; }
+  .yum-pick-card { width: min(460px, 100%); max-height: 94vh; overflow: auto; text-align: center; padding: 24px 20px 18px; border-radius: 18px; background: var(--panel); border: 1px solid rgba(255,205,60,.5); box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .yum-pick-card h3 { margin: 0 0 4px; font-size: 1.35rem; }
+  .yum-pick-card h3 .g { background: linear-gradient(90deg, #ff5c9c, #ffcd3c, #3ecf8e, #4f8cff, #b26bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .yum-pick-card p { margin: 0 0 14px; font-size: .86rem; color: var(--muted); }
+  .yum-pick-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 12px; }
+  .yum-pick-list button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border-radius: 12px; border: 2px solid var(--tc); background: var(--panel-2); color: var(--text);
+    font-size: 1.1rem; font-weight: 700; cursor: pointer; text-align: left; transition: transform .12s, background .2s, box-shadow .2s; }
+  .yum-pick-list button:hover { transform: translateY(-2px); background: color-mix(in srgb, var(--tc) 22%, var(--panel-2)); box-shadow: 0 6px 20px color-mix(in srgb, var(--tc) 40%, transparent); }
+  .yum-pick-list .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--tc); flex: none; box-shadow: 0 0 10px var(--tc); }
+  .yum-pick-list .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .yum-pick-list .sc { font-size: .82rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .yum-pick-card .cancel { background: transparent; border: none; color: var(--muted); padding: 10px 14px; font-size: .88rem; cursor: pointer; }
   .btn-yum:disabled { animation: none; filter: grayscale(0.8); box-shadow: none; }
   @keyframes yumShimmer {
     0% { background-position: 0% 50%; }
@@ -875,6 +892,20 @@
   <div class="games-section" id="gamesSection"></div>
 
   <div class="hof-section" id="hofSection"></div>
+
+  <div class="yum-bottom">
+    <button class="btn btn-yum" id="yumBottomBtn" type="button" onclick="openYumPicker()" title="Une équipe a fait un YUM : elle gagne la partie !">🎲 YUM !</button>
+    <small id="yumBottomHint">Une équipe a fait un YUM ? Appuie ici, puis choisis laquelle.</small>
+  </div>
+</div>
+
+<div class="yum-pick" id="yumPick" role="dialog" aria-modal="true" aria-labelledby="yumPickTitle" onclick="if(event.target===this)closeYumPicker()">
+  <div class="yum-pick-card">
+    <h3 id="yumPickTitle"><span class="e">🎲</span> <span class="g">YUM !</span> Quelle équipe ?</h3>
+    <p>Choisis l’équipe qui a fait le YUM : elle gagne la partie.</p>
+    <div class="yum-pick-list" id="yumPickList"></div>
+    <button class="cancel" type="button" onclick="closeYumPicker()">Annuler</button>
+  </div>
 </div>
 
 <div class="yum-modal" id="yumModal" role="dialog" aria-modal="true" aria-labelledby="yumModalTitle">
@@ -1155,6 +1186,33 @@
     game.archivedId = null;
   }
 
+  function openYumPicker() {
+    if (game.finished) return;
+    const list = document.getElementById('yumPickList');
+    list.innerHTML = '';
+    state.teams.forEach((t, index) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.style.setProperty('--tc', colorFor(index));
+      b.innerHTML = '<span class="dot"></span><span class="nm"></span><span class="sc"></span>';
+      b.querySelector('.nm').textContent = t.name;
+      b.querySelector('.sc').textContent = t.score.toLocaleString('fr-CA') + ' restants';
+      b.onclick = () => pickYumTeam(t.id);
+      list.appendChild(b);
+    });
+    document.getElementById('yumPick').classList.add('show');
+    const first = list.querySelector('button'); if (first) setTimeout(() => first.focus(), 60);
+  }
+  function closeYumPicker() { document.getElementById('yumPick').classList.remove('show'); }
+  function pickYumTeam(id) { closeYumPicker(); declareYum(id); }
+  function updateYumBottom() {
+    const b = document.getElementById('yumBottomBtn'); if (!b) return;
+    b.disabled = !!game.finished;
+    document.getElementById('yumBottomHint').textContent = game.finished
+      ? 'La partie est terminée. Lance une nouvelle partie pour pouvoir faire un YUM.'
+      : 'Une équipe a fait un YUM ? Appuie ici, puis choisis laquelle.';
+  }
+
   function declareYum(id) {
     if (game.finished) return;
     const t = findTeam(id);
@@ -1255,6 +1313,7 @@
     renderTotals();
     renderStats();
     checkWinner();
+    updateYumBottom();
     schedulePublish();
   }
 
@@ -1426,7 +1485,6 @@
           <input type="number" id="input-${t.id}" placeholder="Points du tour" inputmode="numeric" ${dis}>
           <button class="btn btn-sub" onclick="subtractScore(${t.id})" ${dis}>Soustraire</button>
         </div>
-        <button class="btn btn-yum" onclick="declareYum(${t.id})" ${dis} title="Cette équipe a fait un YUM : elle gagne la partie !">🎲 YUM !</button>
         <div class="quick-row">
           <button onclick="quickAdd(${t.id},50)" ${dis}>+50</button>
           <button onclick="quickAdd(${t.id},100)" ${dis}>+100</button>
@@ -1519,6 +1577,7 @@
     }
     game = newGameState();
     closeYumModal();
+    closeYumPicker();
     hideYum(true);
     document.getElementById('gameName').value = defaultGameName();
     const oldCode = live.code;
@@ -2015,7 +2074,7 @@
     closeYumModal();
   }
   document.getElementById('yumNameInput').addEventListener('keydown', ev => { if (ev.key === 'Enter') saveYumModal(); });
-  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && document.getElementById('yumModal').classList.contains('show')) closeYumModal(); });
+  document.addEventListener('keydown', ev => { if (ev.key !== 'Escape') return; if (document.getElementById('yumPick').classList.contains('show')) closeYumPicker(); else if (document.getElementById('yumModal').classList.contains('show')) closeYumModal(); });
 
   // ================= Diffusion en direct (dashboard) =================
   // Diffusion par MQTT (courtiers publics gratuits, sans compte). L'état de la partie est publié "retenu" :
