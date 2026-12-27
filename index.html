@@ -2106,7 +2106,8 @@
         s: t.score,
         r: rh.length,
         t: rh.reduce((sum, h) => sum + h.pts, 0),
-        b: rh.reduce((m, h) => Math.max(m, h.pts), 0)
+        b: rh.reduce((m, h) => Math.max(m, h.pts), 0),
+        h: t.history.map(x => x.resultingScore) // score restant après chaque tour (pour le récap en course)
       };
     });
     const maxRounds = teams.reduce((m, t) => Math.max(m, t.r), 0);
